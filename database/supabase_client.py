@@ -10,33 +10,34 @@ load_dotenv(dotenv_path=dotenv_path, override=True)
 last_client_error: str | None = None
 
 
-def _get_config_value(key: str) -> str | None:
-    val = os.getenv(key)
-    if val and val.strip():
-        return val.strip()
+def _get_config_value(key: str) -> tuple[str | None, str]:
+    key_lower = key.lower()
+    for env_k, env_v in os.environ.items():
+        if env_k.lower() == key_lower and env_v and env_v.strip():
+            return env_v.strip(), "env"
     try:
         import streamlit as st
-        if key in st.secrets:
-            sec_val = st.secrets[key]
-            if isinstance(sec_val, str) and sec_val.strip():
-                return sec_val.strip()
-        for _, section in st.secrets.items():
-            if hasattr(section, "get"):
-                sec_val = section.get(key)
-                if isinstance(sec_val, str) and sec_val.strip():
-                    return sec_val.strip()
-    except Exception:
-        pass
-    return None
+        secrets_dict = dict(st.secrets)
+        for sec_k, sec_v in secrets_dict.items():
+            if sec_k.lower() == key_lower and sec_v is not None and str(sec_v).strip():
+                return str(sec_v).strip(), "secrets"
+            if hasattr(sec_v, "items"):
+                for sub_k, sub_v in sec_v.items():
+                    if sub_k.lower() == key_lower and sub_v is not None and str(sub_v).strip():
+                        return str(sub_v).strip(), "secrets"
+        return None, f"st.secrets keys={list(secrets_dict.keys())}"
+    except Exception as sec_err:
+        return None, f"st.secrets error={type(sec_err).__name__}: {sec_err}"
 
 
 def get_client() -> Client | None:
     global last_client_error
-    supabase_url = _get_config_value("SUPABASE_URL")
-    supabase_key = _get_config_value("SUPABASE_KEY")
+    supabase_url, url_diag = _get_config_value("SUPABASE_URL")
+    supabase_key, key_diag = _get_config_value("SUPABASE_KEY")
     if not supabase_url or not supabase_key:
         missing = [k for k, v in [("SUPABASE_URL", supabase_url), ("SUPABASE_KEY", supabase_key)] if not v]
-        last_client_error = f"Missing environment/secret key(s): {', '.join(missing)}"
+        diag = url_diag if not supabase_url else key_diag
+        last_client_error = f"Missing environment/secret key(s): {', '.join(missing)} | {diag}"
         print(f"Supabase config warning: {last_client_error}")
         return None
     try:
