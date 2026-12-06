@@ -1,22 +1,44 @@
+# Environment & Secrets
 .env
+.streamlit/secrets.toml
+
+# Python
 *.pyc
 __pycache__/
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Databases & Logs
 crop_app.db
+*.db
+logs/
+*.log
 
-# Ignore all models by default to save space
-models/*
-# EXCEPT the models required for deployment in app.py
-!models/plant_village_model_20260511_204122.pth
-!models/crop_model.pkl
-!models/class_indices_20260511_204122.json
-
+# Runtime & Temporary Files
 static/uploads/
+temp_pest_img.jpg
+scratch/
+
+# IDE & OS
 .vscode/
+.DS_Store
+Thumbs.db
+
+# Ignore large/experimental model artifacts by default
+models/*
 *.h5
 *.pkl
 
-# Ensure the specific pkl model is not ignored by the *.pkl rule above
+# Keep production models required by app.py, views/pest.py, and backend_api/
+!models/plant_village_model_20260511_204122.pth
+!models/class_indices_20260511_204122.json
 !models/crop_model.pkl
-
-.DS_Store
-.env.example
+!models/pest_detection_Models/
+models/pest_detection_Models/*
+!models/pest_detection_Models/pest_detection_yolo_model1/
+models/pest_detection_Models/pest_detection_yolo_model1/*
+!models/pest_detection_Models/pest_detection_yolo_model1/weights/
+models/pest_detection_Models/pest_detection_yolo_model1/weights/*
+!models/pest_detection_Models/pest_detection_yolo_model1/weights/best.pt
