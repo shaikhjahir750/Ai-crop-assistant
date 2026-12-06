@@ -64,7 +64,14 @@ def login_page(lang, sign_in, admin_sign_in, get_supabase_client):
                             else:
                                 st.error(f"{get_text('error_invalid_credentials', lang)}: {e}")
                     else:
-                        st.error("Supabase client is not configured correctly.")
+                        detail = ""
+                        try:
+                            from database import supabase_client as _sc
+                            if getattr(_sc, "last_client_error", None):
+                                detail = f" ({_sc.last_client_error})"
+                        except Exception as imp_err:
+                            detail = f" (Import error: {imp_err})"
+                        st.error(f"Supabase client is not configured correctly.{detail}")
             
             st.markdown("---")
             st.write(get_text("dont_have_account", lang))
@@ -113,7 +120,14 @@ def register_page(lang, sign_up, get_supabase_client):
                         except Exception as e:
                             st.error(f"{get_text('could_not_create', lang)}: {e}")
                     else:
-                        st.error("Supabase client is not configured correctly.")
+                        detail = ""
+                        try:
+                            from database import supabase_client as _sc
+                            if getattr(_sc, "last_client_error", None):
+                                detail = f" ({_sc.last_client_error})"
+                        except Exception as imp_err:
+                            detail = f" (Import error: {imp_err})"
+                        st.error(f"Supabase client is not configured correctly.{detail}")
             
             st.markdown("---")
             st.write(get_text("already_have_account", lang))

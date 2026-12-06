@@ -7,14 +7,45 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 dotenv_path = os.path.join(current_dir, "..", ".env")
 load_dotenv(dotenv_path=dotenv_path, override=True)
 
+last_client_error: str | None = None
+
+
+def _get_config_value(key: str) -> str | None:
+    val = os.getenv(key)
+    if val and val.strip():
+        return val.strip()
+    try:
+        import streamlit as st
+        if key in st.secrets:
+            sec_val = st.secrets[key]
+            if isinstance(sec_val, str) and sec_val.strip():
+                return sec_val.strip()
+        for _, section in st.secrets.items():
+            if hasattr(section, "get"):
+                sec_val = section.get(key)
+                if isinstance(sec_val, str) and sec_val.strip():
+                    return sec_val.strip()
+    except Exception:
+        pass
+    return None
+
+
 def get_client() -> Client | None:
-    supabase_url = os.getenv("SUPABASE_URL")
-    supabase_key = os.getenv("SUPABASE_KEY")
+    global last_client_error
+    supabase_url = _get_config_value("SUPABASE_URL")
+    supabase_key = _get_config_value("SUPABASE_KEY")
     if not supabase_url or not supabase_key:
+        missing = [k for k, v in [("SUPABASE_URL", supabase_url), ("SUPABASE_KEY", supabase_key)] if not v]
+        last_client_error = f"Missing environment/secret key(s): {', '.join(missing)}"
+        print(f"Supabase config warning: {last_client_error}")
         return None
     try:
-        return create_client(supabase_url, supabase_key)
-    except Exception:
+        client = create_client(supabase_url, supabase_key)
+        last_client_error = None
+        return client
+    except Exception as e:
+        last_client_error = f"create_client failed: {e}"
+        print(f"Supabase client error: {last_client_error}")
         return None
 
 def sign_up(email: str, password: str, name: str, state: str = None, district: str = None):

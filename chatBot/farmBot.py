@@ -11,11 +11,25 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
-# 2. Extract key
-api_key = os.getenv("GEMINI_API_KEY2") or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+# 2. Extract key (env or Streamlit secrets fallback)
+def _get_api_key():
+    for _k in ("GEMINI_API_KEY2", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        val = os.getenv(_k)
+        if val and val.strip():
+            return val.strip()
+    try:
+        import streamlit as st
+        for _k in ("GEMINI_API_KEY2", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            if _k in st.secrets and isinstance(st.secrets[_k], str) and st.secrets[_k].strip():
+                return st.secrets[_k].strip()
+    except Exception:
+        pass
+    return None
+
+api_key = _get_api_key()
 if not api_key:
     raise ValueError(
-        "API key missing! Check that GEMINI_API_KEY or GEMINI_API_KEY2 is defined in your .env file."
+        "API key missing! Check that GEMINI_API_KEY or GEMINI_API_KEY2 is defined in your .env file or Streamlit Secrets."
     )
 
 # Ensure environment variable is set for langchain_google_genai

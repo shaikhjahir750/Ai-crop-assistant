@@ -5,6 +5,18 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(dotenv_path=os.path.join(current_dir, ".env"), override=True)
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2' 
 import streamlit as st
+
+# Sync Streamlit Cloud Secrets into os.environ (both top-level and nested sections)
+try:
+    for _k, _v in st.secrets.items():
+        if isinstance(_v, str) and not os.getenv(_k):
+            os.environ[_k] = _v.strip()
+        elif hasattr(_v, "items"):
+            for _sub_k, _sub_v in _v.items():
+                if isinstance(_sub_v, str) and not os.getenv(_sub_k):
+                    os.environ[_sub_k] = _sub_v.strip()
+except Exception:
+    pass
 from translations import get_text
 import numpy as np
 import json
@@ -47,6 +59,7 @@ try:
         get_user_pest_history
     )
 except Exception as e:
+    print(f"Failed to import database.supabase_client: {e}")
     get_supabase_client = None
     sign_up = None
     sign_in = None
@@ -70,7 +83,12 @@ from datetime import datetime, timedelta
 def get_gemini_response(prompt):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        raise ValueError("Gemini API key is not configured in .env.")
+        try:
+            api_key = st.secrets.get("GEMINI_API_KEY")
+        except Exception:
+            api_key = None
+    if not api_key:
+        raise ValueError("Gemini API key is not configured in .env or Streamlit Secrets.")
     
     try:
         genai.configure(api_key=api_key)
