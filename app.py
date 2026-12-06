@@ -15,7 +15,6 @@ import torch
 import torch.nn as nn
 from torchvision import models, transforms
 from PIL import Image
-import cv2
 from ultralytics import YOLO
 
 # Import views

@@ -1,8 +1,9 @@
 geopy
+google-generativeai
 joblib
 matplotlib
 numpy
-opencv_python
+opencv-python-headless
 pandas
 Pillow
 protobuf
